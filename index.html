@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fase 1 — Fundamentos Processing</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=IBM+Plex+Mono:wght@400;500;700&display=swap');
+
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface2: #1c2128;
+  --border: #30363d;
+  --green: #3fb950;
+  --green-dim: rgba(63,185,80,0.12);
+  --yellow: #e3b341;
+  --yellow-dim: rgba(227,179,65,0.12);
+  --blue: #58a6ff;
+  --blue-dim: rgba(88,166,255,0.12);
+  --red: #f85149;
+  --red-dim: rgba(248,81,73,0.12);
+  --orange: #f0883e;
+  --orange-dim: rgba(240,136,62,0.12);
+  --purple: #bc8cff;
+  --purple-dim: rgba(188,140,255,0.12);
+  --text: #e6edf3;
+  --text-muted: #7d8590;
+  --text-dim: #484f58;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  min-height: 100vh;
+  padding: 2.5rem 1.2rem 4rem;
+}
+
+/* Scanlines */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.08) 2px,
+    rgba(0,0,0,0.08) 4px
+  );
+  pointer-events: none;
+  z-index: 999;
+}
+
+.container { max-width: 860px; margin: 0 auto; }
+
+/* ── Header ── */
+header { margin-bottom: 3rem; }
+
+.breadcrumb {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  margin-bottom: 1.2rem;
+  letter-spacing: 0.08em;
+}
+.breadcrumb span { color: var(--green); }
+
+.phase-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--green-dim);
+  border: 1px solid rgba(63,185,80,0.3);
+  border-radius: 4px;
+  padding: 0.4rem 0.8rem;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.5rem;
+  color: var(--green);
+  margin-bottom: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.phase-badge::before {
+  content: '▶';
+  font-size: 0.55rem;
+}
+
+h1 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(0.9rem, 3vw, 1.4rem);
+  color: var(--text);
+  line-height: 1.8;
+  margin-bottom: 0.8rem;
+}
+
+.header-meta {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  margin-top: 0.5rem;
+}
+
+.header-meta .tag {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* ── Progress bar ── */
+.progress-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.2rem 1.5rem;
+  margin-bottom: 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.progress-label { font-size: 0.6rem; color: var(--text-muted); white-space: nowrap; }
+
+.progress-track {
+  flex: 1;
+  min-width: 160px;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--green), #7ee787);
+  border-radius: 3px;
+  animation: prog 1.2s ease forwards 0.3s;
+}
+@keyframes prog { to { width: 0%; } } /* starts at 0 — student fills as completes */
+
+.progress-count { font-size: 0.65rem; color: var(--text-muted); white-space: nowrap; }
+.progress-count b { color: var(--text); }
+
+/* ── Module header ── */
+.module-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.module-num {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.55rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.module-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.65rem;
+  line-height: 1.8;
+}
+
+.module-desc {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+  margin-top: 0.3rem;
+}
+
+/* ── Exercise card ── */
+.exercises { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 2.5rem; }
+
+.ex-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+  cursor: pointer;
+}
+
+.ex-card:hover { border-color: var(--text-dim); }
+.ex-card.open { border-color: var(--accent, var(--green)); }
+
+.ex-head {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem 1rem;
+}
+
+.ex-num {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.5rem;
+  color: var(--text-dim);
+}
+
+.ex-name {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ex-diff {
+  font-size: 0.55rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 3px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ex-toggle {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  transition: transform 0.2s;
+  line-height: 1;
+}
+.ex-card.open .ex-toggle { transform: rotate(90deg); }
+
+.ex-body {
+  display: none;
+  padding: 0 1rem 1rem;
+  border-top: 1px solid var(--border);
+}
+.ex-card.open .ex-body { display: block; }
+
+.ex-goal {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  line-height: 1.8;
+  padding: 0.8rem 0 0.6rem;
+}
+
+.ex-section-title {
+  font-size: 0.55rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+  margin: 0.8rem 0 0.5rem;
+}
+
+.steps-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.steps-list li {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+  padding-left: 1.2rem;
+  position: relative;
+}
+
+.steps-list li::before {
+  content: '›';
+  position: absolute;
+  left: 0;
+  color: var(--accent, var(--green));
+}
+
+.code-block {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.8rem 1rem;
+  font-size: 0.6rem;
+  line-height: 1.9;
+  color: #a5d6ff;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+  white-space: pre;
+}
+
+.kw { color: #ff7b72; }
+.fn { color: #d2a8ff; }
+.cm { color: var(--text-dim); font-style: italic; }
+.nm { color: #79c0ff; }
+.st { color: #a5d6ff; }
+
+.concepts-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.chip {
+  font-size: 0.52rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 2px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.challenge-box {
+  margin-top: 0.8rem;
+  background: rgba(227,179,65,0.06);
+  border-left: 3px solid var(--yellow);
+  border-radius: 0 4px 4px 0;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+.challenge-box strong { color: var(--yellow); font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 0.3rem; }
+
+/* ── Module separators ── */
+.module-section { margin-bottom: 3rem; }
+
+/* Diff colors */
+.diff-fácil    { background: var(--green-dim);  color: var(--green);  border: 1px solid rgba(63,185,80,0.25); }
+.diff-médio    { background: var(--yellow-dim); color: var(--yellow); border: 1px solid rgba(227,179,65,0.25); }
+.diff-difícil  { background: var(--red-dim);    color: var(--red);    border: 1px solid rgba(248,81,73,0.25); }
+
+/* Module accent colors */
+.mod-green  { --accent: var(--green);  background: var(--green-dim);  color: var(--green);  border: 1px solid rgba(63,185,80,0.3); }
+.mod-blue   { --accent: var(--blue);   background: var(--blue-dim);   color: var(--blue);   border: 1px solid rgba(88,166,255,0.3); }
+.mod-orange { --accent: var(--orange); background: var(--orange-dim); color: var(--orange); border: 1px solid rgba(240,136,62,0.3); }
+.mod-purple { --accent: var(--purple); background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(188,140,255,0.3); }
+.mod-red    { --accent: var(--red);    background: var(--red-dim);    color: var(--red);    border: 1px solid rgba(248,81,73,0.3); }
+
+/* ── Summary table ── */
+.summary-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-top: 1rem;
+}
+
+.summary-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.55rem;
+  color: var(--green);
+  margin-bottom: 1.2rem;
+  letter-spacing: 0.1em;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 0.62rem; }
+th {
+  text-align: left;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.55rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border);
+}
+td { padding: 0.6rem 0.8rem; border-bottom: 1px solid rgba(48,54,61,0.5); color: var(--text-muted); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+td:first-child { color: var(--text); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="breadcrumb">TRILHA: DO PROCESSING AO MINECRAFT &nbsp;/&nbsp; <span>FASE 01 — FUNDAMENTOS</span></div>
+    <div class="phase-badge">FASE 01 — PROCESSING 2D</div>
+    <h1>Lista de Exercícios<br>Fundamentos</h1>
+    <div class="header-meta">
+      <span class="tag">📅 Duração estimada: 1–2 meses</span>
+      <span class="tag">🧩 20 exercícios</span>
+      <span class="tag">🎯 5 módulos</span>
+      <span class="tag">⚙️ Processing 4.x</span>
+    </div>
+  </header>
+
+  <div class="progress-section">
+    <span class="progress-label">Progresso</span>
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <span class="progress-count"><b id="done">0</b> / 20 concluídos</span>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       MÓDULO 1 — DESENHO E ANIMAÇÃO BÁSICA
+  ════════════════════════════════════════════════ -->
+  <div class="module-section">
+    <div class="module-header">
+      <div class="module-num mod-green">M1</div>
+      <div>
+        <div class="module-title" style="color:var(--green)">DESENHO E ANIMAÇÃO BÁSICA</div>
+        <div class="module-desc">Coordenadas, formas, cores e o loop setup/draw. A base de tudo.</div>
+      </div>
+    </div>
+
+    <div class="exercises" data-accent="var(--green)">
+
+      <div class="ex-card" style="--accent:var(--green)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">01</span>
+          <span class="ex-name">Rosto de Personagem</span>
+          <span class="ex-diff diff-fácil">Fácil</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Desenhe um rosto simples usando apenas <code>ellipse()</code>, <code>rect()</code> e <code>line()</code>. Adicione cor com <code>fill()</code> e <code>stroke()</code>.</div>
+          <div class="ex-section-title">Passos</div>
+          <ul class="steps-list">
+            <li>Crie o arquivo <code>rosto.pde</code> e defina <code>size(400, 400)</code></li>
+            <li>Desenhe o rosto (círculo grande), olhos (dois círculos), boca (arco)</li>
+            <li>Use <code>background()</code> no <code>setup()</code> para limpar a tela</li>
+            <li>Experimente mudar cores: <code>fill(255, 200, 150)</code> para pele</li>
+          </ul>
+          <div class="ex-section-title">Estrutura inicial</div>
+          <div class="code-block"><span class="kw">void</span> <span class="fn">setup</span>() {
+  <span class="fn">size</span>(<span class="nm">400</span>, <span class="nm">400</span>);
+  <span class="fn">background</span>(<span class="nm">30</span>);
+}
+
+<span class="kw">void</span> <span class="fn">draw</span>() {
+  <span class="cm">// seu código aqui</span>
+  <span class="fn">fill</span>(<span class="nm">255</span>, <span class="nm">200</span>, <span class="nm">150</span>);
+  <span class="fn">ellipse</span>(<span class="nm">200</span>, <span class="nm">200</span>, <span class="nm">150</span>, <span class="nm">150</span>); <span class="cm">// rosto</span>
+}</div>
+          <div class="concepts-row">
+            <span class="chip">setup/draw</span><span class="chip">ellipse</span><span class="chip">fill</span><span class="chip">stroke</span><span class="chip">background</span>
+          </div>
+          <div class="challenge-box">
+            <strong>🏆 Desafio extra</strong>
+            Faça o rosto piscar os olhos quando você pressionar a barra de espaço (<code>keyPressed()</code>).
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--green)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">02</span>
+          <span class="ex-name">Bola Quicando</span>
+          <span class="ex-diff diff-fácil">Fácil</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Uma bola que se move pela tela e inverte a direção ao bater nas bordas. O exercício mais clássico — e o coração de qualquer jogo com física.</div>
+          <div class="ex-section-title">Passos</div>
+          <ul class="steps-list">
+            <li>Declare variáveis globais: <code>float x, y, vx, vy;</code></li>
+            <li>No <code>setup()</code>, inicialize posição e velocidade</li>
+            <li>No <code>draw()</code>, atualize <code>x += vx</code> e <code>y += vy</code></li>
+            <li>Detecte colisão com as bordas e inverta a velocidade (<code>vx *= -1</code>)</li>
+          </ul>
+          <div class="code-block"><span class="kw">float</span> x = <span class="nm">200</span>, y = <span class="nm">200</span>;
+<span class="kw">float</span> vx = <span class="nm">3</span>, vy = <span class="nm">2</span>;
+
+<span class="kw">void</span> <span class="fn">draw</span>() {
+  <span class="fn">background</span>(<span class="nm">20</span>);
+  x += vx;  y += vy;
+  <span class="kw">if</span> (x &lt; <span class="nm">0</span> || x &gt; <span class="fn">width</span>)  vx *= -<span class="nm">1</span>;
+  <span class="kw">if</span> (y &lt; <span class="nm">0</span> || y &gt; <span class="fn">height</span>) vy *= -<span class="nm">1</span>;
+  <span class="fn">ellipse</span>(x, y, <span class="nm">30</span>, <span class="nm">30</span>);
+}</div>
+          <div class="concepts-row">
+            <span class="chip">variáveis</span><span class="chip">velocidade</span><span class="chip">colisão borda</span><span class="chip">float</span>
+          </div>
+          <div class="challenge-box">
+            <strong>🏆 Desafio extra</strong>
+            Adicione 5 bolas com cores diferentes, cada uma com velocidade inicial aleatória usando <code>random()</code>.
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--green)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">03</span>
+          <span class="ex-name">Pintura com o Mouse</span>
+          <span class="ex-diff diff-fácil">Fácil</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Use <code>mouseX</code> e <code>mouseY</code> para desenhar quando o botão estiver pressionado. Varie o tamanho do pincel com a velocidade do mouse.</div>
+          <ul class="steps-list">
+            <li>Remova o <code>background()</code> do <code>draw()</code> — a tela vai acumular o desenho</li>
+            <li>Use <code>if (mousePressed)</code> para só desenhar quando clicar</li>
+            <li>Calcule a distância entre frames: <code>dist(mouseX,mouseY,pmouseX,pmouseY)</code></li>
+            <li>Use essa distância como tamanho do círculo — movimentos rápidos = pincel maior</li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">mouseX/Y</span><span class="chip">pmouseX/Y</span><span class="chip">mousePressed</span><span class="chip">dist()</span>
+          </div>
+          <div class="challenge-box">
+            <strong>🏆 Desafio extra</strong>
+            Adicione um botão "LIMPAR" na tela que, ao ser clicado, chama <code>background()</code> para resetar o canvas.
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--green)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">04</span>
+          <span class="ex-name">Chuva de Partículas</span>
+          <span class="ex-diff diff-médio">Médio</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Arrays de partículas com posição, velocidade e tempo de vida. Quando uma partícula sai da tela, ela ressurge no topo em posição aleatória.</div>
+          <ul class="steps-list">
+            <li>Crie arrays paralelos: <code>float[] px, py, pvy;</code> com 100 elementos</li>
+            <li>Inicialize cada partícula com <code>px[i] = random(width)</code></li>
+            <li>No <code>draw()</code>, atualize <code>py[i] += pvy[i]</code> para cada partícula</li>
+            <li>Se <code>py[i] > height</code>, reposicione no topo com nova posição X aleatória</li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">arrays</span><span class="chip">for loop</span><span class="chip">random()</span><span class="chip">partículas</span>
+          </div>
+          <div class="challenge-box">
+            <strong>🏆 Desafio extra</strong>
+            Adicione vento: uma variável <code>windX</code> que muda lentamente com <code>noise()</code> e afeta o <code>px</code> de cada gota.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       MÓDULO 2 — CONTROLE DO JOGADOR
+  ════════════════════════════════════════════════ -->
+  <div class="module-section">
+    <div class="module-header">
+      <div class="module-num mod-blue">M2</div>
+      <div>
+        <div class="module-title" style="color:var(--blue)">CONTROLE DO JOGADOR</div>
+        <div class="module-desc">Teclado, mouse, estados e o personagem que o jogador controla.</div>
+      </div>
+    </div>
+
+    <div class="exercises">
+
+      <div class="ex-card" style="--accent:var(--blue)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">05</span>
+          <span class="ex-name">Personagem com Teclado</span>
+          <span class="ex-diff diff-fácil">Fácil</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Um quadrado que se move com as setas do teclado, mantido dentro dos limites da tela com <code>constrain()</code>.</div>
+          <ul class="steps-list">
+            <li>Use <code>keyCode</code> dentro de <code>keyPressed()</code> para detectar setas</li>
+            <li>Mantenha uma variável <code>boolean</code> para cada direção pressionada</li>
+            <li>No <code>draw()</code>, aplique o movimento baseado nos booleans</li>
+            <li>Use <code>constrain(x, 0, width-tam)</code> para não sair da tela</li>
+          </ul>
+          <div class="code-block"><span class="kw">boolean</span> esq, dir, cima, baixo;
+
+<span class="kw">void</span> <span class="fn">keyPressed</span>() {
+  <span class="kw">if</span> (keyCode == LEFT)  esq  = <span class="kw">true</span>;
+  <span class="kw">if</span> (keyCode == RIGHT) dir  = <span class="kw">true</span>;
+}
+<span class="kw">void</span> <span class="fn">keyReleased</span>() {
+  <span class="kw">if</span> (keyCode == LEFT)  esq  = <span class="kw">false</span>;
+  <span class="kw">if</span> (keyCode == RIGHT) dir  = <span class="kw">false</span>;
+}</div>
+          <div class="concepts-row">
+            <span class="chip">keyPressed</span><span class="chip">keyReleased</span><span class="chip">boolean</span><span class="chip">constrain</span>
+          </div>
+          <div class="challenge-box">
+            <strong>🏆 Desafio extra</strong>
+            Adicione aceleração: em vez de teleportar, o personagem acelera ao pressionar e desacelera (atrito) ao soltar.
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--blue)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">06</span>
+          <span class="ex-name">Mira com o Mouse</span>
+          <span class="ex-diff diff-fácil">Fácil</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Um personagem fixo no centro que <b>olha</b> sempre para o mouse — como um atirador vendo onde vai atirar. Use <code>atan2()</code> para calcular o ângulo.</div>
+          <ul class="steps-list">
+            <li>Calcule o ângulo: <code>float angulo = atan2(mouseY - y, mouseX - x);</code></li>
+            <li>Use <code>pushMatrix()</code>, <code>translate(x, y)</code>, <code>rotate(angulo)</code></li>
+            <li>Desenhe o personagem como se fosse para a direita (o rotate cuida do resto)</li>
+            <li>Feche com <code>popMatrix()</code></li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">atan2</span><span class="chip">pushMatrix</span><span class="chip">rotate</span><span class="chip">translate</span>
+          </div>
+          <div class="challenge-box">
+            <strong>🏆 Desafio extra</strong>
+            Ao clicar, lance um projétil na direção do mouse usando o ângulo calculado como vetor de velocidade.
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--blue)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">07</span>
+          <span class="ex-name">Plataforma Simples</span>
+          <span class="ex-diff diff-médio">Médio</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Personagem com gravidade que pula sobre uma plataforma. A base da física de qualquer jogo de plataforma — incluindo jogos de mineração 2D.</div>
+          <ul class="steps-list">
+            <li>Adicione gravidade: <code>vy += 0.5;</code> todo frame</li>
+            <li>Ao pressionar espaço, se <code>noChao</code> for falso: <code>vy = -12;</code></li>
+            <li>Verifique colisão com o chão: se <code>py + altura > chaoY</code>, corrija e zere <code>vy</code></li>
+            <li>Adicione pelo menos 2 plataformas em alturas diferentes</li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">gravidade</span><span class="chip">pulo</span><span class="chip">colisão chão</span><span class="chip">estado</span>
+          </div>
+          <div class="challenge-box">
+            <strong>🏆 Desafio extra</strong>
+            Adicione uma moeda em cada plataforma. Quando o jogador tocar, ela some e um contador de pontos aumenta.
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--blue)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">08</span>
+          <span class="ex-name">Nave Asteroids</span>
+          <span class="ex-diff diff-médio">Médio</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Nave com rotação livre, empuxo com seta para cima e inércia (a nave desliza ao soltar o gás). Lógica de movimento vetorial real.</div>
+          <ul class="steps-list">
+            <li>Mantenha <code>angulo</code>, <code>vx</code>, <code>vy</code> como variáveis da nave</li>
+            <li>Ao pressionar cima: <code>vx += cos(angulo)*0.3; vy += sin(angulo)*0.3;</code></li>
+            <li>Aplique atrito: <code>vx *= 0.98; vy *= 0.98;</code> todo frame</li>
+            <li>Wrap ao sair da tela (apareça do outro lado)</li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">rotação</span><span class="chip">vetores</span><span class="chip">inércia</span><span class="chip">atrito</span><span class="chip">cos/sin</span>
+          </div>
+          <div class="challenge-box">
+            <strong>🏆 Desafio extra</strong>
+            Adicione projéteis ao pressionar CTRL — eles herdam a velocidade da nave mais um impulso na direção do cano.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       MÓDULO 3 — COLISÕES
+  ════════════════════════════════════════════════ -->
+  <div class="module-section">
+    <div class="module-header">
+      <div class="module-num mod-orange">M3</div>
+      <div>
+        <div class="module-title" style="color:var(--orange)">COLISÕES E INTERAÇÃO</div>
+        <div class="module-desc">Detecção de colisão AABB, círculo, e o conceito de hitbox.</div>
+      </div>
+    </div>
+
+    <div class="exercises">
+
+      <div class="ex-card" style="--accent:var(--orange)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">09</span>
+          <span class="ex-name">Colisão Círculo × Círculo</span>
+          <span class="ex-diff diff-fácil">Fácil</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Dois círculos: um controlado pelo mouse, outro fixo. Quando colidem, o fixo muda de cor. Base da detecção de colisão mais simples.</div>
+          <ul class="steps-list">
+            <li>Colisão círculo × círculo: <code>dist(x1,y1,x2,y2) &lt; r1+r2</code></li>
+            <li>Use um <code>boolean colidindo</code> para mudar a cor de cada um</li>
+            <li>Tente fazer o segundo círculo se mover e os dois colidirem</li>
+          </ul>
+          <div class="code-block"><span class="kw">boolean</span> <span class="fn">colisaoCirculo</span>(<span class="kw">float</span> x1,<span class="kw">float</span> y1,<span class="kw">float</span> r1,
+                              <span class="kw">float</span> x2,<span class="kw">float</span> y2,<span class="kw">float</span> r2) {
+  <span class="kw">return</span> <span class="fn">dist</span>(x1,y1,x2,y2) &lt; r1+r2;
+}</div>
+          <div class="concepts-row">
+            <span class="chip">dist()</span><span class="chip">colisão circular</span><span class="chip">hitbox</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--orange)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">10</span>
+          <span class="ex-name">Colisão AABB (Retângulos)</span>
+          <span class="ex-diff diff-fácil">Fácil</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">A colisão mais usada em jogos de blocos. Dois retângulos se batem — exatamente como o Minecraft detecta se o jogador tocou um bloco.</div>
+          <ul class="steps-list">
+            <li>AABB: dois retângulos colidem se <b>não</b> há separação em nenhum eixo</li>
+            <li>Implemente a função de checagem (veja abaixo)</li>
+            <li>Teste com um retângulo controlado por teclado e vários obstáculos</li>
+          </ul>
+          <div class="code-block"><span class="kw">boolean</span> <span class="fn">aabb</span>(<span class="kw">float</span> ax,<span class="kw">float</span> ay,<span class="kw">float</span> aw,<span class="kw">float</span> ah,
+             <span class="kw">float</span> bx,<span class="kw">float</span> by,<span class="kw">float</span> bw,<span class="kw">float</span> bh) {
+  <span class="kw">return</span> ax &lt; bx+bw && ax+aw &gt; bx &&
+         ay &lt; by+bh && ay+ah &gt; by;
+}</div>
+          <div class="concepts-row">
+            <span class="chip">AABB</span><span class="chip">retângulos</span><span class="chip">separating axis</span>
+          </div>
+          <div class="challenge-box">
+            <strong>🏆 Desafio extra</strong>
+            Identifique de qual lado veio a colisão (esquerda, direita, cima, baixo) para bloquear só o movimento naquela direção.
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--orange)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">11</span>
+          <span class="ex-name">Jogo Breakout</span>
+          <span class="ex-diff diff-médio">Médio</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">O clássico Arkanoid/Breakout: raquete, bola, grade de blocos. Quando a bola bate num bloco, ele some. Vidas, pontuação e tela de game over.</div>
+          <ul class="steps-list">
+            <li>Grade de blocos em array 2D: <code>boolean[][] blocos</code></li>
+            <li>Loop que verifica cada bloco ativo contra a posição da bola</li>
+            <li>Ao colidir: <code>blocos[i][j] = false</code> e inverta <code>vy</code> da bola</li>
+            <li>Adicione pontos, vidas, tela de vitória (todos os blocos destruídos)</li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">array 2D</span><span class="chip">AABB</span><span class="chip">estado do jogo</span><span class="chip">vidas</span>
+          </div>
+          <div class="challenge-box">
+            <strong>🏆 Desafio extra</strong>
+            Blocos com cores diferentes têm resistências diferentes — blocos vermelhos precisam de 3 bolas para quebrar.
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--orange)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">12</span>
+          <span class="ex-name">Coletor de Itens</span>
+          <span class="ex-diff diff-médio">Médio</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Itens caem do topo e o jogador coleta com um personagem. Itens bons (+pontos) e ruins (-vida). Dificuldade aumenta com o tempo.</div>
+          <ul class="steps-list">
+            <li>Array de itens com <code>x, y, tipo, ativo</code></li>
+            <li>A cada N frames, spawne um novo item em posição X aleatória</li>
+            <li>Colisão jogador × item usando AABB ou círculo</li>
+            <li>Aumente a velocidade de queda a cada 10 itens coletados</li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">spawn</span><span class="chip">dificuldade</span><span class="chip">arrays</span><span class="chip">frameCount</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       MÓDULO 4 — GAME LOOP E ESTADOS
+  ════════════════════════════════════════════════ -->
+  <div class="module-section">
+    <div class="module-header">
+      <div class="module-num mod-purple">M4</div>
+      <div>
+        <div class="module-title" style="color:var(--purple)">GAME LOOP E ESTADOS</div>
+        <div class="module-desc">Menu, jogo, pause, game over. Estrutura de um jogo completo.</div>
+      </div>
+    </div>
+
+    <div class="exercises">
+
+      <div class="ex-card" style="--accent:var(--purple)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">13</span>
+          <span class="ex-name">Máquina de Estados</span>
+          <span class="ex-diff diff-fácil">Fácil</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Implemente as 4 telas de qualquer jogo: Menu → Jogando → Pausado → Game Over. Use um <code>int estado</code> para controlar o fluxo.</div>
+          <ul class="steps-list">
+            <li>Defina constantes: <code>int MENU=0, JOGANDO=1, PAUSE=2, GAMEOVER=3;</code></li>
+            <li>No <code>draw()</code>, use <code>if/else</code> ou <code>switch</code> para chamar a função certa</li>
+            <li>Tecla ENTER: menu → jogando | P: pausar | R: reiniciar</li>
+            <li>Encapsule cada tela em uma função separada</li>
+          </ul>
+          <div class="code-block"><span class="kw">int</span> estado = MENU;
+
+<span class="kw">void</span> <span class="fn">draw</span>() {
+  <span class="kw">if</span> (estado == MENU)     <span class="fn">telaMenu</span>();
+  <span class="kw">else if</span> (estado == JOGANDO) <span class="fn">jogar</span>();
+  <span class="kw">else if</span> (estado == GAMEOVER) <span class="fn">telaGameOver</span>();
+}</div>
+          <div class="concepts-row">
+            <span class="chip">estados</span><span class="chip">switch</span><span class="chip">constantes</span><span class="chip">funções</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--purple)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">14</span>
+          <span class="ex-name">Contador de Tempo</span>
+          <span class="ex-diff diff-fácil">Fácil</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Um timer que conta regressivamente de 30 segundos. Quando chega a zero, dispara o game over. Base de jogos com pressão de tempo.</div>
+          <ul class="steps-list">
+            <li>Use <code>millis()</code> para medir tempo real em vez de frames</li>
+            <li>Guarde <code>long tempoInicio = millis()</code> ao iniciar o jogo</li>
+            <li>Calcule: <code>int restante = 30 - (int)((millis()-tempoInicio)/1000);</code></li>
+            <li>Mude a cor do timer para vermelho quando restar menos de 10s</li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">millis()</span><span class="chip">timer</span><span class="chip">HUD</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--purple)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">15</span>
+          <span class="ex-name">Highscore Salvo</span>
+          <span class="ex-diff diff-médio">Médio</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Salve o recorde em um arquivo de texto que persiste entre sessões. Use as funções de I/O do Processing para ler e gravar.</div>
+          <ul class="steps-list">
+            <li>Ao iniciar: <code>String[] dados = loadStrings("highscore.txt");</code></li>
+            <li>Se o arquivo existir, leia o recorde: <code>int recorde = int(dados[0]);</code></li>
+            <li>Ao fim do jogo, compare e salve: <code>saveStrings("highscore.txt", new String[]{str(novoRecorde)});</code></li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">loadStrings</span><span class="chip">saveStrings</span><span class="chip">persistência</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--purple)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">16</span>
+          <span class="ex-name">Jogo Snake Completo</span>
+          <span class="ex-diff diff-difícil">Difícil</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Snake do zero ao fim: cobra cresce, autocolisão mata, comida aparece em local livre, velocidade aumenta gradualmente. HUD com pontuação e recorde.</div>
+          <ul class="steps-list">
+            <li>Use <code>ArrayList&lt;PVector&gt; cobra</code> para guardar os segmentos</li>
+            <li>A cada frame de lógica, adicione a cabeça nova e remova a cauda (a menos que comeu)</li>
+            <li>Gere comida em posição que não coincida com nenhum segmento da cobra</li>
+            <li>Use <code>frameRate()</code> dinâmico ou contador de frames para controlar velocidade</li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">ArrayList</span><span class="chip">PVector</span><span class="chip">grid</span><span class="chip">autocolisão</span><span class="chip">crescimento</span>
+          </div>
+          <div class="challenge-box">
+            <strong>🏆 Desafio extra</strong>
+            Modo dois jogadores: duas cobras na mesma tela, uma morre se colidir com a outra. Controles WASD vs setas.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       MÓDULO 5 — PROJETOS FINAIS
+  ════════════════════════════════════════════════ -->
+  <div class="module-section">
+    <div class="module-header">
+      <div class="module-num mod-red">M5</div>
+      <div>
+        <div class="module-title" style="color:var(--red)">PROJETOS FINAIS DA FASE</div>
+        <div class="module-desc">Jogos completos que consolidam tudo. Escolha pelo menos um.</div>
+      </div>
+    </div>
+
+    <div class="exercises">
+
+      <div class="ex-card" style="--accent:var(--red)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">17</span>
+          <span class="ex-name">Pong com IA</span>
+          <span class="ex-diff diff-médio">Médio</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Pong completo: jogador vs computador. A IA segue a bola com velocidade limitada (não perfeita). Pontuação, tela de início e reset.</div>
+          <ul class="steps-list">
+            <li>IA: mova a raquete em direção à bola, mas com velocidade máxima menor que a bola para ser vencível</li>
+            <li>Implemente todos os estados: menu, jogo, vitória</li>
+            <li>Adicione efeito sonoro com <code>Minim</code> library (beep ao bater)</li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">IA simples</span><span class="chip">Pong</span><span class="chip">som</span><span class="chip">estados</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--red)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">18</span>
+          <span class="ex-name">Space Invaders</span>
+          <span class="ex-diff diff-difícil">Difícil</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Aliens em formação que se movem e atiram. Nave do jogador com escudos destrutíveis. O projeto mais completo desta fase.</div>
+          <ul class="steps-list">
+            <li>Grade de aliens: <code>boolean[][] aliens</code> — quando todos morrem, próxima onda</li>
+            <li>Os aliens se movem juntos, aceleram ao diminuir em número</li>
+            <li>Projéteis do jogador e dos aliens em listas separadas</li>
+            <li>Escudos: retângulos divididos em células, cada célula tem HP</li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">formação</span><span class="chip">ondas</span><span class="chip">projéteis</span><span class="chip">escudos</span><span class="chip">ArrayList</span>
+          </div>
+          <div class="challenge-box">
+            <strong>🏆 Desafio extra</strong>
+            Alien especial (OVNI) que passa pelo topo da tela às vezes — vale muitos pontos mas é difícil de acertar.
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--red)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">19</span>
+          <span class="ex-name">Flappy Bird Clone</span>
+          <span class="ex-diff diff-médio">Médio</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">O pássaro com gravidade e pulo por clique. Canos gerados aleatoriamente que se movem da direita para a esquerda. Muito bom para consolidar física e colisão.</div>
+          <ul class="steps-list">
+            <li>Pássaro: só variável Y com gravidade; clique aplica impulso para cima</li>
+            <li>Canos: ArrayList com pares de retângulos (cima/baixo) com gap aleatório</li>
+            <li>Recicle canos que saíram da tela (mova para a direita novamente)</li>
+            <li>Colisão AABB pássaro × cada cano</li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">gravidade</span><span class="chip">impulso</span><span class="chip">scroll infinito</span><span class="chip">reciclagem</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ex-card" style="--accent:var(--red)" onclick="toggleCard(this)">
+        <div class="ex-head">
+          <span class="ex-num">20</span>
+          <span class="ex-name">★ SEU JOGO ORIGINAL</span>
+          <span class="ex-diff diff-difícil">Difícil</span>
+          <span class="ex-toggle">▶</span>
+        </div>
+        <div class="ex-body">
+          <div class="ex-goal">Crie um jogo original usando pelo menos 3 conceitos desta fase. Pode ser uma variação dos anteriores ou uma ideia completamente nova. Este é o exercício mais importante.</div>
+          <ul class="steps-list">
+            <li>Escreva numa folha: qual é a <b>mecânica central</b> do seu jogo? (1 frase)</li>
+            <li>Liste os 3 conceitos que vai usar da fase 1</li>
+            <li>Faça um protótipo funcional em até 1 semana — não precisa ser bonito</li>
+            <li>Mostre para alguém jogar e observe o que confunde ou diverte</li>
+            <li>Itere com base no feedback</li>
+          </ul>
+          <div class="concepts-row">
+            <span class="chip">criatividade</span><span class="chip">game design</span><span class="chip">iteração</span><span class="chip">feedback</span>
+          </div>
+          <div class="challenge-box">
+            <strong>💡 Ideias para inspirar</strong>
+            Um jogo de pesca onde peixes têm comportamentos diferentes. Um labirinto gerado aleatoriamente. Uma torre de defesa simples. Um jogo de palavras com formas geométricas. Não se prenda — qualquer ideia vale!
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-box">
+    <div class="summary-title">> RESUMO DA FASE 1</div>
+    <table>
+      <tr><th>Módulo</th><th>Exercícios</th><th>Conceitos-chave</th></tr>
+      <tr><td>M1 — Desenho</td><td>01 a 04</td><td>setup/draw, formas, animação, arrays</td></tr>
+      <tr><td>M2 — Controle</td><td>05 a 08</td><td>teclado, mouse, física, vetores</td></tr>
+      <tr><td>M3 — Colisões</td><td>09 a 12</td><td>AABB, círculo, hitbox, spawn</td></tr>
+      <tr><td>M4 — Game Loop</td><td>13 a 16</td><td>estados, timer, persistência, Snake</td></tr>
+      <tr><td>M5 — Projetos</td><td>17 a 20</td><td>jogos completos, IA, criatividade</td></tr>
+    </table>
+  </div>
+
+</div>
+
+<script>
+function toggleCard(card) {
+  card.classList.toggle('open');
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = document.querySelectorAll('.ex-card').length;
+  const open  = document.querySelectorAll('.ex-card.open').length;
+  document.getElementById('done').textContent = open;
+  const fill = document.querySelector('.progress-fill');
+  fill.style.animation = 'none';
+  fill.style.width = (open / total * 100) + '%';
+}
+</script>
+</body>
+</html>

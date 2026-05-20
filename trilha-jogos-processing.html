@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trilha: Do Processing ao Minecraft</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0e0f;
+    --surface: #111518;
+    --border: #1e2a2e;
+    --green: #4ade80;
+    --yellow: #facc15;
+    --blue: #38bdf8;
+    --orange: #fb923c;
+    --red: #f87171;
+    --purple: #c084fc;
+    --text: #d1fae5;
+    --muted: #4b5563;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  /* Pixel grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(74,222,128,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(74,222,128,0.03) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  .pixel-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(0.8rem, 2.5vw, 1.2rem);
+    color: var(--green);
+    line-height: 2;
+    text-shadow: 0 0 20px rgba(74,222,128,0.5);
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+
+  @keyframes glow {
+    from { text-shadow: 0 0 10px rgba(74,222,128,0.3); }
+    to   { text-shadow: 0 0 30px rgba(74,222,128,0.8), 0 0 60px rgba(74,222,128,0.3); }
+  }
+
+  .subtitle {
+    margin-top: 1rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Age badge */
+  .age-bar {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 3rem;
+  }
+
+  .age-pill {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 4px;
+    padding: 0.6rem 1.2rem;
+    font-size: 0.7rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .age-pill .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Trail container */
+  .trail {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* Phase block */
+  .phase {
+    position: relative;
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    gap: 0 1.5rem;
+    margin-bottom: 0;
+  }
+
+  /* Connector line */
+  .phase-line {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .phase-node {
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.65rem;
+    flex-shrink: 0;
+    border: 2px solid currentColor;
+    position: relative;
+    z-index: 2;
+  }
+
+  .phase-connector {
+    width: 2px;
+    flex: 1;
+    min-height: 2rem;
+    background: var(--border);
+    position: relative;
+  }
+
+  .phase-connector::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    height: 0;
+    background: currentColor;
+    animation: fill-down 0.8s ease forwards;
+    animation-delay: var(--delay, 0s);
+  }
+
+  @keyframes fill-down {
+    to { height: 100%; }
+  }
+
+  .phase-content {
+    padding-bottom: 2.5rem;
+    padding-top: 0.2rem;
+  }
+
+  .phase-header {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 0.8rem;
+    flex-wrap: wrap;
+  }
+
+  .phase-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.65rem;
+    line-height: 1.8;
+  }
+
+  .phase-tag {
+    font-size: 0.6rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.8;
+  }
+
+  .phase-duration {
+    font-size: 0.6rem;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  /* Projects grid */
+  .projects {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+
+  .project-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.9rem;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: default;
+  }
+
+  .project-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .project-card .proj-icon {
+    font-size: 1.4rem;
+    margin-bottom: 0.4rem;
+    display: block;
+  }
+
+  .project-card .proj-name {
+    font-size: 0.65rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+    line-height: 1.5;
+  }
+
+  .project-card .proj-desc {
+    font-size: 0.6rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .project-card .proj-concepts {
+    margin-top: 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .concept-chip {
+    font-size: 0.5rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* Skills bar */
+  .skills-section {
+    margin-top: 3rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+  }
+
+  .skills-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.6rem;
+    color: var(--green);
+    margin-bottom: 1.5rem;
+    letter-spacing: 0.1em;
+  }
+
+  .skill-row {
+    display: grid;
+    grid-template-columns: 160px 1fr 3rem;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .skill-label {
+    font-size: 0.6rem;
+    color: var(--text);
+  }
+
+  .skill-bar-bg {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .skill-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    width: 0;
+    animation: grow 1s ease forwards;
+    animation-delay: var(--delay, 0s);
+  }
+
+  @keyframes grow {
+    to { width: var(--target); }
+  }
+
+  .skill-pct {
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* Tip box */
+  .tip-box {
+    margin-top: 2rem;
+    border: 1px dashed var(--muted);
+    border-radius: 6px;
+    padding: 1rem 1.2rem;
+    font-size: 0.65rem;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+
+  .tip-box strong {
+    color: var(--yellow);
+    font-size: 0.55rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="pixel-title">DO PROCESSING<br>AO MINECRAFT</div>
+    <div class="subtitle">Trilha de desenvolvimento de jogos — do zero ao 3D voxel</div>
+  </header>
+
+  <!-- Age guide -->
+  <div class="age-bar">
+    <div class="age-pill">
+      <span class="dot" style="background:#4ade80"></span>
+      <span><b>10–12 anos</b> &nbsp;|&nbsp; com apoio</span>
+    </div>
+    <div class="age-pill">
+      <span class="dot" style="background:#facc15"></span>
+      <span><b>13–15 anos</b> &nbsp;|&nbsp; semi-independente</span>
+    </div>
+    <div class="age-pill">
+      <span class="dot" style="background:#38bdf8"></span>
+      <span><b>16+ anos</b> &nbsp;|&nbsp; ritmo adulto</span>
+    </div>
+  </div>
+
+  <!-- Trail -->
+  <div class="trail">
+
+    <!-- Phase 1 -->
+    <div class="phase">
+      <div class="phase-line">
+        <div class="phase-node" style="color:var(--green); background:rgba(74,222,128,0.1)">01</div>
+        <div class="phase-connector" style="color:var(--green); --delay:0.1s"></div>
+      </div>
+      <div class="phase-content">
+        <div class="phase-header">
+          <span class="phase-name" style="color:var(--green)">FUNDAMENTOS</span>
+          <span class="phase-tag" style="background:rgba(74,222,128,0.1); color:var(--green)">Processing 2D</span>
+          <span class="phase-duration">1–2 meses</span>
+        </div>
+        <div class="projects">
+          <div class="project-card" style="border-color:rgba(74,222,128,0.2)">
+            <span class="proj-icon">🟩</span>
+            <div class="proj-name">Pong / Breakout</div>
+            <div class="proj-desc">Clássico com bola, raquete e colisões simples</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">variáveis</span>
+              <span class="concept-chip">colisão AABB</span>
+              <span class="concept-chip">game loop</span>
+            </div>
+          </div>
+          <div class="project-card" style="border-color:rgba(74,222,128,0.2)">
+            <span class="proj-icon">🐍</span>
+            <div class="proj-name">Snake</div>
+            <div class="proj-desc">Grade, movimento em blocos, crescimento da cobra</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">arrays</span>
+              <span class="concept-chip">grid</span>
+              <span class="concept-chip">estado</span>
+            </div>
+          </div>
+          <div class="project-card" style="border-color:rgba(74,222,128,0.2)">
+            <span class="proj-icon">🌟</span>
+            <div class="proj-name">Caça ao Asteróide</div>
+            <div class="proj-desc">Física vetorial simples, rotação, spawn aleatório</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">vetores</span>
+              <span class="concept-chip">física</span>
+              <span class="concept-chip">random</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 2 -->
+    <div class="phase">
+      <div class="phase-line">
+        <div class="phase-node" style="color:var(--yellow); background:rgba(250,204,21,0.1)">02</div>
+        <div class="phase-connector" style="color:var(--yellow); --delay:0.3s"></div>
+      </div>
+      <div class="phase-content">
+        <div class="phase-header">
+          <span class="phase-name" style="color:var(--yellow)">MUNDO EM BLOCOS</span>
+          <span class="phase-tag" style="background:rgba(250,204,21,0.1); color:var(--yellow)">Tile Maps 2D</span>
+          <span class="phase-duration">2–3 meses</span>
+        </div>
+        <div class="projects">
+          <div class="project-card" style="border-color:rgba(250,204,21,0.2)">
+            <span class="proj-icon">🗺️</span>
+            <div class="proj-name">Tile Map Estático</div>
+            <div class="proj-desc">Grade de blocos, câmera que segue o jogador</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">matriz 2D</span>
+              <span class="concept-chip">câmera</span>
+              <span class="concept-chip">scroll</span>
+            </div>
+          </div>
+          <div class="project-card" style="border-color:rgba(250,204,21,0.2)">
+            <span class="proj-icon">🌍</span>
+            <div class="proj-name">Terreno Procedural</div>
+            <div class="proj-desc">Perlin noise gerando biomas: grama, areia, água</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">Perlin noise</span>
+              <span class="concept-chip">procedural</span>
+              <span class="concept-chip">biomas</span>
+            </div>
+          </div>
+          <div class="project-card" style="border-color:rgba(250,204,21,0.2)">
+            <span class="proj-icon">⛏️</span>
+            <div class="proj-name">Mini Minecraft 2D</div>
+            <div class="proj-desc">Quebrar/colocar blocos, inventário, gravidade</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">inventário</span>
+              <span class="concept-chip">gravidade</span>
+              <span class="concept-chip">interação</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 3 -->
+    <div class="phase">
+      <div class="phase-line">
+        <div class="phase-node" style="color:var(--blue); background:rgba(56,189,248,0.1)">03</div>
+        <div class="phase-connector" style="color:var(--blue); --delay:0.5s"></div>
+      </div>
+      <div class="phase-content">
+        <div class="phase-header">
+          <span class="phase-name" style="color:var(--blue)">TERCEIRA DIMENSÃO</span>
+          <span class="phase-tag" style="background:rgba(56,189,248,0.1); color:var(--blue)">Processing 3D</span>
+          <span class="phase-duration">2–3 meses</span>
+        </div>
+        <div class="projects">
+          <div class="project-card" style="border-color:rgba(56,189,248,0.2)">
+            <span class="proj-icon">🎲</span>
+            <div class="proj-name">Cubo Interativo 3D</div>
+            <div class="proj-desc">PeasyCam, iluminação, materiais, rotação com mouse</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">PGraphics3D</span>
+              <span class="concept-chip">câmera 3D</span>
+              <span class="concept-chip">luz</span>
+            </div>
+          </div>
+          <div class="project-card" style="border-color:rgba(56,189,248,0.2)">
+            <span class="proj-icon">🏔️</span>
+            <div class="proj-name">Terreno 3D</div>
+            <div class="proj-desc">Heightmap com Perlin noise, voo livre pela câmera</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">heightmap</span>
+              <span class="concept-chip">mesh</span>
+              <span class="concept-chip">FPS cam</span>
+            </div>
+          </div>
+          <div class="project-card" style="border-color:rgba(56,189,248,0.2)">
+            <span class="proj-icon">🧱</span>
+            <div class="proj-name">Voxel Engine Proto</div>
+            <div class="proj-desc">Grade 3D de cubos, face culling básico, chunks simples</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">voxel</span>
+              <span class="concept-chip">face culling</span>
+              <span class="concept-chip">chunks</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 4 -->
+    <div class="phase">
+      <div class="phase-line">
+        <div class="phase-node" style="color:var(--orange); background:rgba(251,146,60,0.1)">04</div>
+        <div class="phase-connector" style="color:var(--orange); --delay:0.7s"></div>
+      </div>
+      <div class="phase-content">
+        <div class="phase-header">
+          <span class="phase-name" style="color:var(--orange)">JAVA + ENGINE</span>
+          <span class="phase-tag" style="background:rgba(251,146,60,0.1); color:var(--orange)">LibGDX / LWJGL</span>
+          <span class="phase-duration">3–6 meses</span>
+        </div>
+        <div class="projects">
+          <div class="project-card" style="border-color:rgba(251,146,60,0.2)">
+            <span class="proj-icon">☕</span>
+            <div class="proj-name">Java puro</div>
+            <div class="proj-desc">POO avançada, herança, interfaces — base do Minecraft</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">OOP</span>
+              <span class="concept-chip">herança</span>
+              <span class="concept-chip">polimorfismo</span>
+            </div>
+          </div>
+          <div class="project-card" style="border-color:rgba(251,146,60,0.2)">
+            <span class="proj-icon">🎮</span>
+            <div class="proj-name">LibGDX Game</div>
+            <div class="proj-desc">Motor completo com física, áudio, assets, telas</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">LibGDX</span>
+              <span class="concept-chip">Box2D</span>
+              <span class="concept-chip">assets</span>
+            </div>
+          </div>
+          <div class="project-card" style="border-color:rgba(251,146,60,0.2)">
+            <span class="proj-icon">🌐</span>
+            <div class="proj-name">OpenGL / LWJGL</div>
+            <div class="proj-desc">Shaders, rendering de voxel de alta performance</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">OpenGL</span>
+              <span class="concept-chip">shaders</span>
+              <span class="concept-chip">VBO</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 5 -->
+    <div class="phase">
+      <div class="phase-line">
+        <div class="phase-node" style="color:var(--purple); background:rgba(192,132,252,0.1)">05</div>
+        <div class="phase-connector" style="color:var(--purple); --delay:0s; min-height:0"></div>
+      </div>
+      <div class="phase-content">
+        <div class="phase-header">
+          <span class="phase-name" style="color:var(--purple)">DESTINO FINAL</span>
+          <span class="phase-tag" style="background:rgba(192,132,252,0.1); color:var(--purple)">Godot ou Unity</span>
+          <span class="phase-duration">open-ended</span>
+        </div>
+        <div class="projects">
+          <div class="project-card" style="border-color:rgba(192,132,252,0.2)">
+            <span class="proj-icon">🤖</span>
+            <div class="proj-name">Godot (GDScript/C#)</div>
+            <div class="proj-desc">Motor open-source, produtividade alta, ótima comunidade</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">Godot 4</span>
+              <span class="concept-chip">cenas</span>
+              <span class="concept-chip">GDScript</span>
+            </div>
+          </div>
+          <div class="project-card" style="border-color:rgba(192,132,252,0.2)">
+            <span class="proj-icon">🏗️</span>
+            <div class="proj-name">Unity (C#)</div>
+            <div class="proj-desc">Padrão da indústria, vasto ecossistema de assets</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">Unity</span>
+              <span class="concept-chip">C#</span>
+              <span class="concept-chip">ShaderGraph</span>
+            </div>
+          </div>
+          <div class="project-card" style="border-color:rgba(192,132,252,0.2)">
+            <span class="proj-icon">⚡</span>
+            <div class="proj-name">Seu próprio jogo</div>
+            <div class="proj-desc">Ideia original completa, publicação no itch.io ou Steam</div>
+            <div class="proj-concepts">
+              <span class="concept-chip">game design</span>
+              <span class="concept-chip">publicação</span>
+              <span class="concept-chip">marketing</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /trail -->
+
+  <!-- Skills progress -->
+  <div class="skills-section">
+    <div class="skills-title">> HABILIDADES ACUMULADAS NA TRILHA</div>
+
+    <div class="skill-row">
+      <div class="skill-label">Lógica de programação</div>
+      <div class="skill-bar-bg"><div class="skill-bar-fill" style="background:var(--green); --target:95%; --delay:0.1s"></div></div>
+      <div class="skill-pct">95%</div>
+    </div>
+    <div class="skill-row">
+      <div class="skill-label">Matemática / vetores</div>
+      <div class="skill-bar-bg"><div class="skill-bar-fill" style="background:var(--yellow); --target:80%; --delay:0.2s"></div></div>
+      <div class="skill-pct">80%</div>
+    </div>
+    <div class="skill-row">
+      <div class="skill-label">Geração procedural</div>
+      <div class="skill-bar-bg"><div class="skill-bar-fill" style="background:var(--blue); --target:75%; --delay:0.3s"></div></div>
+      <div class="skill-pct">75%</div>
+    </div>
+    <div class="skill-row">
+      <div class="skill-label">Renderização 3D</div>
+      <div class="skill-bar-bg"><div class="skill-bar-fill" style="background:var(--orange); --target:65%; --delay:0.4s"></div></div>
+      <div class="skill-pct">65%</div>
+    </div>
+    <div class="skill-row">
+      <div class="skill-label">OOP / Arquitetura</div>
+      <div class="skill-bar-bg"><div class="skill-bar-fill" style="background:var(--purple); --target:85%; --delay:0.5s"></div></div>
+      <div class="skill-pct">85%</div>
+    </div>
+    <div class="skill-row">
+      <div class="skill-label">Game Design</div>
+      <div class="skill-bar-bg"><div class="skill-bar-fill" style="background:var(--red); --target:70%; --delay:0.6s"></div></div>
+      <div class="skill-pct">70%</div>
+    </div>
+  </div>
+
+  <!-- Tip -->
+  <div class="tip-box">
+    <strong>💡 Dica do professor</strong>
+    Processing é Java com treininha — quando você dominar as trilhas 1 e 2, vai perceber que já sabe programar. A transição para Java puro na fase 4 vai parecer natural. O segredo é <b>terminar projetos pequenos</b> antes de avançar — resistir à tentação de começar o "jogo grande" antes da hora é o maior desafio de quem aprende.
+  </div>
+
+</div>
+</body>
+</html>

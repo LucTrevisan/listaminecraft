@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Dev Lab — Luciano Trevisan</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inconsolata:wght@300;400;600;700&display=swap');
+
+:root {
+  --bg: #080c10;
+  --surface: #0e1419;
+  --card: #121820;
+  --border: #1e2d3d;
+  --accent: #00e5ff;
+  --accent2: #39ff14;
+  --accent3: #ff6b35;
+  --yellow: #ffe03d;
+  --muted: #4a6175;
+  --text: #c9d8e8;
+  --text-bright: #eaf4ff;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inconsolata', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Animated background ── */
+.bg-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-canvas::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 20%, rgba(0,229,255,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 80% 80%, rgba(57,255,20,0.03) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 60% at 60% 10%, rgba(255,107,53,0.02) 0%, transparent 60%);
+}
+
+/* Pixel grid */
+.bg-canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Floating pixels */
+.pixel {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: var(--accent);
+  opacity: 0;
+  animation: float-pixel var(--dur, 8s) var(--delay, 0s) infinite ease-in-out;
+}
+
+@keyframes float-pixel {
+  0%   { opacity: 0; transform: translateY(0) scale(1); }
+  20%  { opacity: 0.4; }
+  80%  { opacity: 0.2; }
+  100% { opacity: 0; transform: translateY(-120px) scale(0.5); }
+}
+
+/* ── Layout ── */
+.wrapper {
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 1.5rem 5rem;
+}
+
+/* ── Hero ── */
+.hero {
+  padding: 5rem 0 3.5rem;
+  text-align: center;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid rgba(0,229,255,0.25);
+  background: rgba(0,229,255,0.05);
+  padding: 0.4rem 1rem;
+  border-radius: 2px;
+  margin-bottom: 2rem;
+  animation: fade-in 0.6s ease forwards;
+}
+
+.hero-eyebrow::before { content: '▶'; font-size: 0.5rem; }
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.hero-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(1rem, 4vw, 1.8rem);
+  line-height: 1.9;
+  color: var(--text-bright);
+  margin-bottom: 1rem;
+  animation: fade-in 0.7s ease 0.1s both;
+}
+
+.hero-title span {
+  color: var(--accent);
+  text-shadow: 0 0 30px rgba(0,229,255,0.5);
+}
+
+.hero-sub {
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.8;
+  max-width: 520px;
+  margin: 0 auto 2.5rem;
+  animation: fade-in 0.7s ease 0.2s both;
+}
+
+/* Author badge */
+.author-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50px;
+  padding: 0.5rem 1.2rem 0.5rem 0.5rem;
+  animation: fade-in 0.7s ease 0.3s both;
+}
+
+.author-avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.55rem;
+  color: var(--bg);
+  flex-shrink: 0;
+}
+
+.author-info { text-align: left; }
+.author-name { font-size: 0.75rem; font-weight: 700; color: var(--text-bright); }
+.author-role { font-size: 0.62rem; color: var(--muted); margin-top: 0.1rem; }
+
+/* ── Stats bar ── */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 3rem 0;
+  animation: fade-in 0.7s ease 0.4s both;
+}
+
+.stat {
+  background: var(--surface);
+  padding: 1.2rem;
+  text-align: center;
+}
+
+.stat-num {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(0.9rem, 2.5vw, 1.3rem);
+  color: var(--accent);
+  display: block;
+  margin-bottom: 0.4rem;
+  text-shadow: 0 0 20px rgba(0,229,255,0.4);
+}
+
+.stat-label {
+  font-size: 0.6rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ── Section title ── */
+.section-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.6rem;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── Cards ── */
+.cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.2rem;
+  margin-bottom: 3rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+  animation: fade-in 0.7s ease var(--card-delay, 0.5s) both;
+  position: relative;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.25s;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+}
+
+.card.green { --c: var(--accent2); }
+.card.cyan  { --c: var(--accent);  }
+.card.orange{ --c: var(--accent3); }
+
+.card:hover { border-color: var(--c); box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 0 1px var(--c); }
+.card:hover::before { opacity: 1; background: radial-gradient(ellipse 60% 60% at 50% 0%, rgba(var(--c-rgb,0,229,255),0.04), transparent); }
+
+.card-top {
+  padding: 1.5rem 1.5rem 1rem;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 1rem;
+}
+
+.card-icon {
+  width: 52px; height: 52px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.card.green .card-icon { background: rgba(57,255,20,0.08); }
+.card.cyan  .card-icon { background: rgba(0,229,255,0.08); }
+.card.orange.card-icon { background: rgba(255,107,53,0.08); }
+
+.card-meta { }
+.card-phase {
+  font-size: 0.55rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--c);
+  margin-bottom: 0.3rem;
+}
+
+.card-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.65rem;
+  color: var(--text-bright);
+  line-height: 1.8;
+}
+
+.card-arrow {
+  font-size: 1rem;
+  color: var(--muted);
+  transition: color 0.2s, transform 0.2s;
+  align-self: center;
+}
+.card:hover .card-arrow { color: var(--c); transform: translateX(4px); }
+
+.card-desc {
+  padding: 0 1.5rem 1.2rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0 1.5rem 1.5rem;
+}
+
+.chip {
+  font-size: 0.55rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 2px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.card-footer {
+  border-top: 1px solid var(--border);
+  padding: 0.9rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.card-cta {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--c);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.card-info {
+  font-size: 0.6rem;
+  color: var(--muted);
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+/* Progress dots */
+.dot-row {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.dot {
+  width: 6px; height: 6px;
+  border-radius: 1px;
+  background: var(--border);
+}
+.dot.filled { background: var(--c); }
+
+/* ── How-to section ── */
+.howto {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 3rem;
+  animation: fade-in 0.7s ease 0.7s both;
+}
+
+.howto-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.55rem;
+  color: var(--yellow);
+  margin-bottom: 1.2rem;
+  letter-spacing: 0.1em;
+}
+
+.howto-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.howto-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.step-num {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.5rem;
+  color: var(--yellow);
+  opacity: 0.5;
+}
+
+.step-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.step-desc {
+  font-size: 0.62rem;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+/* ── Repo structure ── */
+.repo-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 3rem;
+  animation: fade-in 0.7s ease 0.8s both;
+}
+
+.repo-header {
+  background: rgba(0,0,0,0.3);
+  padding: 0.7rem 1.2rem;
+  font-size: 0.6rem;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.repo-header::before {
+  content: '';
+  display: inline-flex;
+  width: 8px; height: 8px;
+  background: var(--accent2);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--accent2);
+}
+
+.repo-tree {
+  padding: 1.2rem 1.5rem;
+  font-size: 0.7rem;
+  line-height: 2.2;
+  color: var(--text);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.repo-tree .dir  { color: var(--accent); }
+.repo-tree .file { color: var(--text-muted, #7d8590); }
+.repo-tree .note { color: var(--muted); font-size: 0.62rem; }
+.repo-tree .hi   { color: var(--accent2); font-weight: 700; }
+
+/* ── Footer ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding-top: 2rem;
+  text-align: center;
+  font-size: 0.62rem;
+  color: var(--muted);
+  line-height: 2;
+  animation: fade-in 0.7s ease 0.9s both;
+}
+
+footer a { color: var(--accent); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+/* ── Responsive ── */
+@media (max-width: 500px) {
+  .stats-bar { grid-template-columns: 1fr; }
+  .hero-title { font-size: 0.85rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- Floating pixels -->
+<div class="bg-canvas">
+  <div class="pixel" style="left:5%;  top:80%; --dur:9s;  --delay:0s;   background:var(--accent);"></div>
+  <div class="pixel" style="left:15%; top:70%; --dur:11s; --delay:1s;   background:var(--accent2);"></div>
+  <div class="pixel" style="left:30%; top:90%; --dur:8s;  --delay:2s;   background:var(--accent);"></div>
+  <div class="pixel" style="left:50%; top:75%; --dur:13s; --delay:0.5s; background:var(--yellow);"></div>
+  <div class="pixel" style="left:65%; top:85%; --dur:10s; --delay:3s;   background:var(--accent2);"></div>
+  <div class="pixel" style="left:80%; top:60%; --dur:9s;  --delay:1.5s; background:var(--accent);"></div>
+  <div class="pixel" style="left:90%; top:80%; --dur:12s; --delay:4s;   background:var(--accent3);"></div>
+  <div class="pixel" style="left:42%; top:95%; --dur:7s;  --delay:2.5s; background:var(--accent);"></div>
+</div>
+
+<div class="wrapper">
+
+  <!-- ── Hero ── -->
+  <section class="hero">
+    <div class="hero-eyebrow">Game Dev · Processing · Java</div>
+    <h1 class="hero-title">DO PROCESSING<br>AO <span>MINECRAFT</span></h1>
+    <p class="hero-sub">Material didático para quem quer aprender a criar jogos do zero — do primeiro círculo animado até um motor de voxel 3D.</p>
+    <div class="author-badge">
+      <div class="author-avatar">LT</div>
+      <div class="author-info">
+        <div class="author-name">Luciano Trevisan</div>
+        <div class="author-role">Instrutor · SENAI São Carlos</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Stats ── -->
+  <div class="stats-bar">
+    <div class="stat">
+      <span class="stat-num">5</span>
+      <span class="stat-label">Fases na trilha</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">20</span>
+      <span class="stat-label">Exercícios fase 1</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">10+</span>
+      <span class="stat-label">anos de idade mín.</span>
+    </div>
+  </div>
+
+  <!-- ── Pages ── -->
+  <div class="section-title">Páginas disponíveis</div>
+
+  <div class="cards">
+
+    <!-- Card 1 -->
+    <a class="card green" href="trilha/index.html" style="--card-delay:0.5s">
+      <div class="card-top">
+        <div class="card-icon" style="background:rgba(57,255,20,0.08)">🗺️</div>
+        <div class="card-meta">
+          <div class="card-phase" style="color:var(--accent2)">Visão geral · 5 fases</div>
+          <div class="card-title">TRILHA COMPLETA</div>
+        </div>
+        <div class="card-arrow">→</div>
+      </div>
+      <div class="card-desc">
+        Roadmap do Processing 2D até engines profissionais como LibGDX e Godot. 
+        Cada fase tem projetos concretos e conceitos-chave que levam direto aos fundamentos do Minecraft.
+      </div>
+      <div class="card-chips">
+        <span class="chip">Processing</span>
+        <span class="chip">Tile Maps</span>
+        <span class="chip">Voxel 3D</span>
+        <span class="chip">LibGDX</span>
+        <span class="chip">Godot</span>
+      </div>
+      <div class="card-footer">
+        <div class="card-cta" style="color:var(--accent2)">▶ Acessar trilha</div>
+        <div class="card-info">
+          <span>📅 1–2 anos</span>
+          <span>🎯 5 fases</span>
+        </div>
+      </div>
+    </a>
+
+    <!-- Card 2 -->
+    <a class="card cyan" href="fase1/index.html" style="--card-delay:0.6s">
+      <div class="card-top">
+        <div class="card-icon" style="background:rgba(0,229,255,0.08)">🧩</div>
+        <div class="card-meta">
+          <div class="card-phase" style="color:var(--accent)">Fase 01 · Processing 2D</div>
+          <div class="card-title">LISTA DE EXERCÍCIOS</div>
+        </div>
+        <div class="card-arrow">→</div>
+      </div>
+      <div class="card-desc">
+        20 exercícios progressivos organizados em 5 módulos: Desenho, Controle, Colisões, 
+        Game Loop e Projetos finais. Cada card tem objetivo, código inicial e desafio extra.
+      </div>
+      <div class="card-chips">
+        <span class="chip">Animação</span>
+        <span class="chip">Teclado/Mouse</span>
+        <span class="chip">AABB</span>
+        <span class="chip">Snake</span>
+        <span class="chip">Breakout</span>
+      </div>
+      <div class="card-footer">
+        <div class="card-cta" style="color:var(--accent)">▶ Ver exercícios</div>
+        <div class="card-info">
+          <span>🧩 20 exercícios</span>
+          <span>⏱ 1–2 meses</span>
+        </div>
+      </div>
+    </a>
+
+  </div>
+
+  <!-- ── How-to deploy ── -->
+  <div class="section-title">Como publicar no GitHub Pages</div>
+
+  <div class="howto">
+    <div class="howto-title">> PASSO A PASSO</div>
+    <div class="howto-steps">
+      <div class="howto-step">
+        <span class="step-num">01</span>
+        <span class="step-title">Crie o repositório</span>
+        <span class="step-desc">No GitHub, novo repo público chamado <code>game-dev-lab</code> (ou o nome que quiser)</span>
+      </div>
+      <div class="howto-step">
+        <span class="step-num">02</span>
+        <span class="step-title">Faça upload das pastas</span>
+        <span class="step-desc">Suba esta estrutura completa com os 3 arquivos <code>index.html</code></span>
+      </div>
+      <div class="howto-step">
+        <span class="step-num">03</span>
+        <span class="step-title">Ative o Pages</span>
+        <span class="step-desc">Settings → Pages → Branch: <strong>main</strong> → Save</span>
+      </div>
+      <div class="howto-step">
+        <span class="step-num">04</span>
+        <span class="step-title">Acesse o site</span>
+        <span class="step-desc"><code>LucTrevisan.github.io/game-dev-lab/</code> em 1–2 minutos</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Repo structure ── -->
+  <div class="section-title">Estrutura de pastas</div>
+
+  <div class="repo-box">
+    <div class="repo-header">LucTrevisan / game-dev-lab</div>
+    <div class="repo-tree"><span class="dir">game-dev-lab/</span>
+├── <span class="hi">index.html</span>          <span class="note">← esta página (hub)</span>
+├── <span class="dir">trilha/</span>
+│   └── <span class="hi">index.html</span>      <span class="note">← trilha-jogos-processing.html</span>
+└── <span class="dir">fase1/</span>
+    └── <span class="hi">index.html</span>      <span class="note">← fase1-exercicios-processing.html</span></div>
+  </div>
+
+  <!-- ── Footer ── -->
+  <footer>
+    Feito com Processing · GitHub Pages · e muita vontade de aprender<br>
+    <a href="https://github.com/LucTrevisan" target="_blank">github.com/LucTrevisan</a>
+    &nbsp;·&nbsp;
+    SENAI Centro de Formação Profissional · São Carlos, SP
+  </footer>
+
+</div>
+</body>
+</html>
